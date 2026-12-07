@@ -54,11 +54,15 @@ export function verifySessionToken(token: string | undefined | null): boolean {
 // No maxAge/expires: this makes it a browser *session* cookie, cleared when the
 // browser fully closes, so re-opening always requires logging in again. The
 // token's own `exp` (SESSION_MAX_AGE_SECONDS) is still checked server-side as a backstop.
+// 운영에서는 천안점 교육부 대시보드(cnedu.vercel.app) 안의 탭으로도 로그인되도록
+// SameSite=None + Partitioned(CHIPS). 다른 사이트에서 데이터를 바꾸는 요청은 proxy.ts가 막음.
+const isProd = process.env.NODE_ENV === "production";
 export const SESSION_COOKIE_OPTIONS = {
   httpOnly: true,
-  sameSite: "lax" as const,
+  sameSite: (isProd ? "none" : "lax") as "none" | "lax",
   path: "/",
-  secure: process.env.NODE_ENV === "production",
+  secure: isProd,
+  ...(isProd ? { partitioned: true } : {}),
 };
 
 export function hashPassword(password: string): string {
