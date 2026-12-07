@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireWriter } from "@/lib/auth";
 import { deleteStudent, updateStudent } from "@/lib/firestore";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const unauthorized = await requireAdmin();
+  const unauthorized = await requireWriter();
   if (unauthorized) return unauthorized;
 
   const { id } = await params;

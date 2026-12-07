@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { StudentDoc } from "@/lib/types";
 
-export default function StudentList({ students }: { students: StudentDoc[] }) {
+export default function StudentList({ students, canDelete = true }: { students: StudentDoc[]; canDelete?: boolean }) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -85,13 +85,15 @@ export default function StudentList({ students }: { students: StudentDoc[] }) {
               >
                 수정
               </button>
-              <button
-                onClick={() => handleDelete(s.id, s.name)}
-                className="text-zinc-400 hover:text-red-600"
-                aria-label={`${s.name} 삭제`}
-              >
-                ×
-              </button>
+              {canDelete && (
+                <button
+                  onClick={() => handleDelete(s.id, s.name)}
+                  className="text-zinc-400 hover:text-red-600"
+                  aria-label={`${s.name} 삭제`}
+                >
+                  ×
+                </button>
+              )}
             </>
           )}
         </li>

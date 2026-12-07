@@ -17,10 +17,12 @@ export default function TaskBoard({
   classId,
   students,
   initialTasks,
+  canDelete = true,
 }: {
   classId: string;
   students: StudentDoc[];
   initialTasks: TaskDoc[];
+  canDelete?: boolean;
 }) {
   const router = useRouter();
   const tasks = initialTasks;
@@ -159,15 +161,17 @@ export default function TaskBoard({
                       )}
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDelete(task.id);
-                        }}
-                        className="text-zinc-400 hover:text-red-600"
-                      >
-                        삭제
-                      </button>
+                      {canDelete && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(task.id);
+                          }}
+                          className="text-zinc-400 hover:text-red-600"
+                        >
+                          삭제
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireWriter } from "@/lib/auth";
 import { createTask, listTasks } from "@/lib/firestore";
 import { TASK_STATUSES, type TaskStatus } from "@/lib/types";
 
 export async function GET(request: Request) {
-  const unauthorized = await requireAdmin();
+  const unauthorized = await requireWriter();
   if (unauthorized) return unauthorized;
 
   const params = new URL(request.url).searchParams;
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const unauthorized = await requireAdmin();
+  const unauthorized = await requireWriter();
   if (unauthorized) return unauthorized;
 
   const body = await request.json().catch(() => null);

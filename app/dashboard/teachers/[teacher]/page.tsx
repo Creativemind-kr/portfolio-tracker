@@ -4,6 +4,7 @@ import { listClasses, listStudents, listTasks } from "@/lib/firestore";
 import { UNASSIGNED_TEACHER, type TaskStatus } from "@/lib/types";
 import NewClassForm from "@/components/NewClassForm";
 import RenameTeacherButton from "@/components/RenameTeacherButton";
+import { getSession } from "@/lib/auth";
 import ClassGrid, { type ClassCardData } from "@/components/ClassGrid";
 import { colorForIndex } from "@/lib/colors";
 
@@ -59,7 +60,7 @@ export default async function TeacherClassesPage({
         <Link href="/dashboard" className="text-xs text-zinc-400 hover:text-zinc-600">
           ← 강사별 반 관리
         </Link>
-        <RenameTeacherButton teacherName={teacherName} />
+        <RenameTeacherButton teacherName={teacherName} canEdit={(await getSession())?.role === "admin"} />
       </div>
 
       <div className="flex items-center justify-between">

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireWriter } from "@/lib/auth";
 import { createStudent, listStudents } from "@/lib/firestore";
 
 export async function GET(request: Request) {
-  const unauthorized = await requireAdmin();
+  const unauthorized = await requireWriter();
   if (unauthorized) return unauthorized;
 
   const classId = new URL(request.url).searchParams.get("classId") ?? undefined;
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const unauthorized = await requireAdmin();
+  const unauthorized = await requireWriter();
   if (unauthorized) return unauthorized;
 
   const body = await request.json().catch(() => null);

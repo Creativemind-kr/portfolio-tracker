@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function RenameTeacherButton({ teacherName }: { teacherName: string }) {
+export default function RenameTeacherButton({ teacherName, canEdit = true }: { teacherName: string; canEdit?: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(teacherName);
@@ -63,12 +63,12 @@ export default function RenameTeacherButton({ teacherName }: { teacherName: stri
   return (
     <div className="flex items-center gap-2">
       <h1 className="text-xl font-semibold text-zinc-900">{teacherName} 강사</h1>
-      <button
+      {canEdit && <button
         onClick={() => setEditing(true)}
         className="rounded-md border border-zinc-300 px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-50"
       >
         수정
-      </button>
+      </button>}
     </div>
   );
 }

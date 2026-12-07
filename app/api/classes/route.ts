@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireWriter } from "@/lib/auth";
 import { createClass, listClasses } from "@/lib/firestore";
 
 export async function GET() {
-  const unauthorized = await requireAdmin();
+  const unauthorized = await requireWriter();
   if (unauthorized) return unauthorized;
 
   const classes = await listClasses();
@@ -11,7 +11,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const unauthorized = await requireAdmin();
+  const unauthorized = await requireWriter();
   if (unauthorized) return unauthorized;
 
   const body = await request.json().catch(() => null);

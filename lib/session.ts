@@ -3,8 +3,17 @@ import crypto from "node:crypto";
 export const SESSION_COOKIE_NAME = "ptrack_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
+export type Role = "admin" | "writer";
+
+export interface SessionInfo {
+  role: Role;
+  name: string | null; // 교육부 대시보드에서 들어온 경우 그 사람 이름
+}
+
 interface SessionPayload {
-  admin: true;
+  role?: Role;
+  name?: string | null;
+  admin?: true; // 예전 형식(관리자만 있던 때)
   exp: number; // epoch ms
 }
 
@@ -18,36 +27,63 @@ function getSecret(): string {
   return secret;
 }
 
-function sign(data: string): string {
-  return crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
+function hmac(secret: string, data: string): string {
+  return crypto.createHmac("sha256", secret).update(data).digest("base64url");
 }
 
-export function createSessionToken(): string {
-  const payload: SessionPayload = {
-    admin: true,
-    exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
-  };
+function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+export function createSessionToken(role: Role = "admin", name: string | null = null): string {
+  const payload: SessionPayload = { role, name, exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000 };
   const data = base64url(Buffer.from(JSON.stringify(payload)));
-  const signature = sign(data);
-  return `${data}.${signature}`;
+  return `${data}.${hmac(getSecret(), data)}`;
+}
+
+export function readSessionToken(token: string | undefined | null): SessionInfo | null {
+  if (!token) return null;
+  const [data, signature] = token.split(".");
+  if (!data || !signature) return null;
+  if (!safeEqual(signature, hmac(getSecret(), data))) return null;
+  try {
+    const p = JSON.parse(Buffer.from(data, "base64url").toString()) as SessionPayload;
+    if (!(p.exp > Date.now())) return null;
+    const role: Role | null = p.role === "admin" || p.role === "writer" ? p.role : p.admin === true ? "admin" : null;
+    return role ? { role, name: p.name ?? null } : null;
+  } catch {
+    return null;
+  }
 }
 
 export function verifySessionToken(token: string | undefined | null): boolean {
-  if (!token) return false;
+  return readSessionToken(token) !== null;
+}
+
+/**
+ * 교육부 대시보드(cnedu.vercel.app)가 탭을 열 때 보내는 1회용 입장권 확인.
+ * 형식: base64url(JSON{aud:"wbs", sub, name, role, exp}).HMAC(WBS_SSO_SECRET)
+ */
+export function readSsoToken(token: string | null): (SessionInfo & { sub: string }) | null {
+  const secret = process.env.WBS_SSO_SECRET;
+  if (!secret || !token) return null;
   const [data, signature] = token.split(".");
-  if (!data || !signature) return false;
-
-  const expectedSignature = sign(data);
-  const sigBuf = Buffer.from(signature);
-  const expectedBuf = Buffer.from(expectedSignature);
-  if (sigBuf.length !== expectedBuf.length) return false;
-  if (!crypto.timingSafeEqual(sigBuf, expectedBuf)) return false;
-
+  if (!data || !signature || !safeEqual(signature, hmac(secret, data))) return null;
   try {
-    const payload = JSON.parse(Buffer.from(data, "base64url").toString()) as SessionPayload;
-    return payload.admin === true && payload.exp > Date.now();
+    const p = JSON.parse(Buffer.from(data, "base64url").toString()) as {
+      aud?: string;
+      sub?: string;
+      name?: string;
+      role?: string;
+      exp?: number;
+    };
+    if (p.aud !== "wbs" || !p.sub || !p.exp || p.exp < Date.now()) return null;
+    if (p.role !== "admin" && p.role !== "writer") return null;
+    return { sub: p.sub, name: p.name ?? null, role: p.role };
   } catch {
-    return false;
+    return null;
   }
 }
 

@@ -13,7 +13,7 @@ export function proxy(request: NextRequest) {
     if (!sameOrigin) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
-  if (pathname.startsWith("/api/auth/login") || pathname.startsWith("/api/auth/logout")) {
+  if (pathname.startsWith("/api/auth/login") || pathname.startsWith("/api/auth/logout") || pathname.startsWith("/api/auth/sso")) {
     return NextResponse.next();
   }
 
