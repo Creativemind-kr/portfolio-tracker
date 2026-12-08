@@ -29,6 +29,8 @@ let dbInstance: Firestore | null = null;
 export function getDb(): Firestore {
   if (!dbInstance) {
     dbInstance = getFirestore(getAdminApp());
+    // 서버리스에서 첫 접속이 빠르도록 gRPC 대신 REST로 연결 (실시간 구독은 안 씀)
+    dbInstance.settings({ preferRest: true });
   }
   return dbInstance;
 }

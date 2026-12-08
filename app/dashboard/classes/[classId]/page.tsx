@@ -13,14 +13,14 @@ export default async function ClassDetailPage({
   params: Promise<{ classId: string }>;
 }) {
   const { classId } = await params;
-  const cls = await getClass(classId);
-  if (!cls) notFound();
-
-  const [students, tasks, session] = await Promise.all([
+  // 반·학생·작업을 한 번에 동시 조회 (차례로 기다리지 않음)
+  const [cls, students, tasks, session] = await Promise.all([
+    getClass(classId),
     listStudents(classId),
     listTasks({ classId }),
     getSession(),
   ]);
+  if (!cls) notFound();
   const canDelete = session?.role === "admin";
 
   return (
