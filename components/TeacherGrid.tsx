@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { Recency } from "@/lib/recency";
+import { LastModifiedStrip } from "@/components/LastModified";
 
 export interface TeacherCardData {
   teacherName: string;
@@ -10,6 +12,7 @@ export interface TeacherCardData {
   studentCount: number;
   taskCount: number;
   overdue: number;
+  lastModified: Recency;
   color: string;
 }
 
@@ -61,6 +64,7 @@ export default function TeacherGrid({ teachers }: { teachers: TeacherCardData[] 
               <p className="text-sm text-zinc-500">
                 반 {t.classCount}개 · 학생 {t.studentCount}명 · 작업 {t.taskCount}건
               </p>
+              <LastModifiedStrip recency={t.lastModified} />
             </Link>
           ))}
         </div>

@@ -6,6 +6,8 @@ import RenameClassForm from "@/components/RenameClassForm";
 import DeleteClassButton from "@/components/DeleteClassButton";
 import TaskBoard from "@/components/TaskBoard";
 import { getSession } from "@/lib/auth";
+import { describeRecency, lastModifiedOf } from "@/lib/recency";
+import { LastModifiedBanner } from "@/components/LastModified";
 
 export default async function ClassDetailPage({
   params,
@@ -29,6 +31,8 @@ export default async function ClassDetailPage({
         <RenameClassForm classId={cls.id} initialName={cls.name} teacherName={cls.teacherName} />
         {canDelete && <DeleteClassButton classId={cls.id} />}
       </div>
+
+      <LastModifiedBanner recency={describeRecency(lastModifiedOf(tasks))} />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold text-zinc-700">학생 관리</h2>

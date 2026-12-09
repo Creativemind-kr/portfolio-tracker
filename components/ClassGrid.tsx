@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { TASK_STATUS_LABELS, type TaskStatus } from "@/lib/types";
+import type { Recency } from "@/lib/recency";
+import { LastModifiedStrip } from "@/components/LastModified";
 
 export interface ClassCardData {
   id: string;
@@ -11,6 +13,7 @@ export interface ClassCardData {
   taskCount: number;
   statusCounts: Record<TaskStatus, number>;
   overdue: number;
+  lastModified: Recency;
   color: string;
 }
 
@@ -61,6 +64,7 @@ export default function ClassGrid({ classes }: { classes: ClassCardData[] }) {
                   </span>
                 ))}
               </div>
+              <LastModifiedStrip recency={cls.lastModified} />
             </Link>
           ))}
         </div>

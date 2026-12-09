@@ -3,6 +3,7 @@ import NewClassForm from "@/components/NewClassForm";
 import TeacherGrid, { type TeacherCardData } from "@/components/TeacherGrid";
 import { colorForIndex } from "@/lib/colors";
 import { UNASSIGNED_TEACHER } from "@/lib/types";
+import { describeRecency, lastModifiedOf } from "@/lib/recency";
 
 export default async function DashboardPage() {
   const [classes, students, tasks] = await Promise.all([
@@ -40,6 +41,7 @@ export default async function DashboardPage() {
       studentCount: teacherStudents.length,
       taskCount: teacherTasks.length,
       overdue,
+      lastModified: describeRecency(lastModifiedOf(teacherTasks)),
       color: colorForIndex(index),
     };
   });

@@ -7,6 +7,7 @@ import RenameTeacherButton from "@/components/RenameTeacherButton";
 import { getSession } from "@/lib/auth";
 import ClassGrid, { type ClassCardData } from "@/components/ClassGrid";
 import { colorForIndex } from "@/lib/colors";
+import { describeRecency, lastModifiedOf } from "@/lib/recency";
 
 export default async function TeacherClassesPage({
   params,
@@ -50,6 +51,7 @@ export default async function TeacherClassesPage({
       taskCount: classTasks.length,
       statusCounts,
       overdue,
+      lastModified: describeRecency(lastModifiedOf(classTasks)),
       color: colorForIndex(index),
     };
   });
