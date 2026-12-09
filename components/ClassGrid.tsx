@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { TASK_STATUS_LABELS, type TaskStatus } from "@/lib/types";
-import type { Recency } from "@/lib/recency";
+import { sortCards, type CardSort, type Recency } from "@/lib/recency";
+import SortSelect from "@/components/SortSelect";
 import { LastModifiedStrip } from "@/components/LastModified";
 
 export interface ClassCardData {
@@ -14,26 +15,34 @@ export interface ClassCardData {
   statusCounts: Record<TaskStatus, number>;
   overdue: number;
   lastModified: Recency;
+  lastModifiedMs: number | null;
+  department: string;
   color: string;
 }
 
 export default function ClassGrid({ classes }: { classes: ClassCardData[] }) {
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<CardSort>("recent");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return classes;
-    return classes.filter((c) => c.name.toLowerCase().includes(q));
-  }, [classes, query]);
+    const matched = q
+      ? classes.filter((c) => c.name.toLowerCase().includes(q) || c.department.toLowerCase().includes(q))
+      : classes;
+    return sortCards(matched, sort, (c) => c.name, (c) => c.lastModifiedMs);
+  }, [classes, query, sort]);
 
   return (
     <div className="flex flex-col gap-4">
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="반 이름 검색"
-        className="w-64 rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500"
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="반 이름·학과 검색"
+          className="w-64 rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+        />
+        <SortSelect value={sort} onChange={setSort} />
+      </div>
 
       {filtered.length === 0 ? (
         <p className="text-sm text-zinc-500">검색 결과가 없습니다.</p>
@@ -55,7 +64,7 @@ export default function ClassGrid({ classes }: { classes: ClassCardData[] }) {
                 )}
               </div>
               <p className="text-sm text-zinc-500">
-                학생 {cls.studentCount}명 · 작업 {cls.taskCount}건
+                {cls.department} · 학생 {cls.studentCount}명 · 작업 {cls.taskCount}건
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {(Object.keys(TASK_STATUS_LABELS) as TaskStatus[]).map((status) => (

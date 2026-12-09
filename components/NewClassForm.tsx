@@ -2,19 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import DepartmentDatalist from "@/components/DepartmentDatalist";
 
 export default function NewClassForm({
   defaultTeacherName,
   teacherOptions,
+  departmentOptions,
+  defaultDepartment,
   lockTeacher,
 }: {
   defaultTeacherName?: string;
   teacherOptions?: string[];
+  departmentOptions?: string[];
+  defaultDepartment?: string;
   lockTeacher?: boolean;
 }) {
   const router = useRouter();
   const [teacherName, setTeacherName] = useState(defaultTeacherName ?? "");
   const [name, setName] = useState("");
+  const [department, setDepartment] = useState(defaultDepartment ?? "");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -27,7 +33,7 @@ export default function NewClassForm({
       const res = await fetch("/api/classes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmedName, teacherName: trimmedTeacher }),
+        body: JSON.stringify({ name: trimmedName, teacherName: trimmedTeacher, department: department.trim() }),
       });
       if (res.ok) {
         setName("");
@@ -58,6 +64,14 @@ export default function NewClassForm({
           )}
         </>
       )}
+      <input
+        value={department}
+        onChange={(e) => setDepartment(e.target.value)}
+        placeholder="학과"
+        list="department-options"
+        className="w-28 rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+      />
+      <DepartmentDatalist options={departmentOptions} />
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}

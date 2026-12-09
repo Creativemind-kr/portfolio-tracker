@@ -21,6 +21,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "name and teacherName are required" }, { status: 400 });
   }
 
-  const created = await createClass(name, teacherName);
+  const department = typeof body?.department === "string" ? body.department.trim() : "";
+  const created = await createClass(name, teacherName, department);
   return NextResponse.json({ class: created }, { status: 201 });
 }

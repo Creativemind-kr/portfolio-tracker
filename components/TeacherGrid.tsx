@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { Recency } from "@/lib/recency";
+import { sortCards, type CardSort, type Recency } from "@/lib/recency";
+import SortSelect from "@/components/SortSelect";
 import { LastModifiedStrip } from "@/components/LastModified";
 
 export interface TeacherCardData {
@@ -13,18 +14,21 @@ export interface TeacherCardData {
   taskCount: number;
   overdue: number;
   lastModified: Recency;
+  lastModifiedMs: number | null;
+  departments: string[];
   color: string;
 }
 
 export default function TeacherGrid({ teachers }: { teachers: TeacherCardData[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<CardSort>("recent");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return teachers;
-    return teachers.filter((t) => t.teacherName.toLowerCase().includes(q));
-  }, [teachers, query]);
+    const matched = q ? teachers.filter((t) => t.teacherName.toLowerCase().includes(q)) : teachers;
+    return sortCards(matched, sort, (t) => t.teacherName, (t) => t.lastModifiedMs);
+  }, [teachers, query, sort]);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Enter" && filtered.length > 0) {
@@ -34,13 +38,16 @@ export default function TeacherGrid({ teachers }: { teachers: TeacherCardData[] 
 
   return (
     <div className="flex flex-col gap-4">
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder="강사명 검색 (Enter로 바로 이동)"
-        className="w-64 rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500"
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="강사명 검색 (Enter로 바로 이동)"
+          className="w-64 rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+        />
+        <SortSelect value={sort} onChange={setSort} />
+      </div>
 
       {filtered.length === 0 ? (
         <p className="text-sm text-zinc-500">검색 결과가 없습니다.</p>
@@ -62,7 +69,7 @@ export default function TeacherGrid({ teachers }: { teachers: TeacherCardData[] 
                 )}
               </div>
               <p className="text-sm text-zinc-500">
-                반 {t.classCount}개 · 학생 {t.studentCount}명 · 작업 {t.taskCount}건
+                {t.departments.join(", ")} · 반 {t.classCount}개 · 학생 {t.studentCount}명 · 작업 {t.taskCount}건
               </p>
               <LastModifiedStrip recency={t.lastModified} />
             </Link>

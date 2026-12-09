@@ -8,9 +8,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
-  const patch: { name?: string; teacherName?: string; order?: number } = {};
+  const patch: { name?: string; teacherName?: string; department?: string; order?: number } = {};
   if (typeof body?.name === "string" && body.name.trim()) patch.name = body.name.trim();
   if (typeof body?.teacherName === "string" && body.teacherName.trim()) patch.teacherName = body.teacherName.trim();
+  // 학과는 빈칸으로 보내면 미분류로 되돌림
+  if (typeof body?.department === "string") patch.department = body.department.trim();
   if (typeof body?.order === "number") patch.order = body.order;
 
   await updateClass(id, patch);

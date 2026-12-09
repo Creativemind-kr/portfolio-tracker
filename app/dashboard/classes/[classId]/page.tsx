@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { getClass, listStudents, listTasks } from "@/lib/firestore";
+import { getClass, listClasses, listStudents, listTasks } from "@/lib/firestore";
+import { departmentNames } from "@/lib/departments";
 import AddStudentForm from "@/components/AddStudentForm";
 import StudentList from "@/components/StudentList";
 import RenameClassForm from "@/components/RenameClassForm";
@@ -16,11 +17,12 @@ export default async function ClassDetailPage({
 }) {
   const { classId } = await params;
   // 반·학생·작업을 한 번에 동시 조회 (차례로 기다리지 않음)
-  const [cls, students, tasks, session] = await Promise.all([
+  const [cls, students, tasks, session, allClasses] = await Promise.all([
     getClass(classId),
     listStudents(classId),
     listTasks({ classId }),
     getSession(),
+    listClasses(),
   ]);
   if (!cls) notFound();
   const canDelete = session?.role === "admin";
@@ -28,7 +30,13 @@ export default async function ClassDetailPage({
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-start justify-between gap-4">
-        <RenameClassForm classId={cls.id} initialName={cls.name} teacherName={cls.teacherName} />
+        <RenameClassForm
+          classId={cls.id}
+          initialName={cls.name}
+          teacherName={cls.teacherName}
+          department={cls.department?.trim() ?? ""}
+          departmentOptions={departmentNames(allClasses)}
+        />
         {canDelete && <DeleteClassButton classId={cls.id} />}
       </div>
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listClasses, listStudents, listTasks } from "@/lib/firestore";
-import { UNASSIGNED_TEACHER, type TaskStatus } from "@/lib/types";
+import { UNASSIGNED_TEACHER, departmentOf, type TaskStatus } from "@/lib/types";
+import { departmentNames } from "@/lib/departments";
 import NewClassForm from "@/components/NewClassForm";
 import RenameTeacherButton from "@/components/RenameTeacherButton";
 import DeleteTeacherButton from "@/components/DeleteTeacherButton";
@@ -46,6 +47,7 @@ export default async function TeacherClassesPage({
     const overdue = classTasks.filter(
       (t) => t.dueDate && t.dueDate < today && t.status !== "submitted" && t.status !== "feedback_done"
     ).length;
+    const lastModifiedMs = lastModifiedOf(classTasks);
 
     return {
       id: cls.id,
@@ -54,7 +56,9 @@ export default async function TeacherClassesPage({
       taskCount: classTasks.length,
       statusCounts,
       overdue,
-      lastModified: describeRecency(lastModifiedOf(classTasks)),
+      lastModified: describeRecency(lastModifiedMs),
+      lastModifiedMs,
+      department: departmentOf(cls),
       color: colorForIndex(index),
     };
   });
@@ -80,7 +84,7 @@ export default async function TeacherClassesPage({
 
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-zinc-700">반 목록</h2>
-        <NewClassForm defaultTeacherName={teacherName} lockTeacher />
+        <NewClassForm defaultTeacherName={teacherName} departmentOptions={departmentNames(allClasses)} lockTeacher />
       </div>
 
       <ClassGrid classes={classCards} />

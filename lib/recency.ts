@@ -45,3 +45,31 @@ export function describeRecency(lastMs: number | null, nowMs: number = Date.now(
 
   return { level, when, ago };
 }
+
+// 카드 정렬: 최근 수정순 / 오래된 수정순 / 이름순
+export type CardSort = "recent" | "stale" | "name";
+
+export const CARD_SORT_LABELS: Record<CardSort, string> = {
+  recent: "최근 수정순",
+  stale: "오래된 수정순",
+  name: "이름순",
+};
+
+export function sortCards<T>(
+  items: T[],
+  sort: CardSort,
+  getName: (item: T) => string,
+  getModifiedMs: (item: T) => number | null
+): T[] {
+  const byName = (a: T, b: T) => getName(a).localeCompare(getName(b), "ko");
+  return [...items].sort((a, b) => {
+    if (sort === "name") return byName(a, b);
+    const ma = getModifiedMs(a);
+    const mb = getModifiedMs(b);
+    if (ma === mb) return byName(a, b);
+    // 작업이 하나도 없으면: 최근순에선 맨 뒤, 오래된순에선 맨 앞(가장 방치된 것으로 봄)
+    if (ma === null) return sort === "recent" ? 1 : -1;
+    if (mb === null) return sort === "recent" ? -1 : 1;
+    return sort === "recent" ? mb - ma : ma - mb;
+  });
+}

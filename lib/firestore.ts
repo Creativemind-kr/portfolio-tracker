@@ -18,15 +18,15 @@ export async function getClass(id: string): Promise<ClassDoc | null> {
   return { id: doc.id, ...doc.data() } as ClassDoc;
 }
 
-export async function createClass(name: string, teacherName: string): Promise<ClassDoc> {
+export async function createClass(name: string, teacherName: string, department = ""): Promise<ClassDoc> {
   const now = Date.now();
-  const ref = await getDb().collection(CLASSES).add({ name, teacherName, order: now, createdAt: now });
-  return { id: ref.id, name, teacherName, order: now, createdAt: now };
+  const ref = await getDb().collection(CLASSES).add({ name, teacherName, department, order: now, createdAt: now });
+  return { id: ref.id, name, teacherName, department, order: now, createdAt: now };
 }
 
 export async function updateClass(
   id: string,
-  patch: Partial<Pick<ClassDoc, "name" | "teacherName" | "order">>
+  patch: Partial<Pick<ClassDoc, "name" | "teacherName" | "department" | "order">>
 ): Promise<void> {
   await getDb().collection(CLASSES).doc(id).update(patch);
 }
