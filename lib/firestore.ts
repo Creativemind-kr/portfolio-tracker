@@ -31,16 +31,19 @@ export async function updateClass(
   await getDb().collection(CLASSES).doc(id).update(patch);
 }
 
-// Bulk-renames every class under `oldTeacherName` (matching missing teacherName
-// against UNASSIGNED_TEACHER too) to `newTeacherName`. Returns how many were updated.
-export async function renameTeacher(oldTeacherName: string, newTeacherName: string): Promise<number> {
+// 강사 한 명의 반 전부를 한 번에 고친다: 강사 이름 바꾸기 그리고/또는 학과 정하기.
+// (teacherName이 없는 옛 반은 UNASSIGNED_TEACHER로 취급) 고친 반 개수를 돌려준다.
+export async function updateTeacherClasses(
+  teacherName: string,
+  patch: { teacherName?: string; department?: string }
+): Promise<number> {
   const db = getDb();
   const snap = await db.collection(CLASSES).get();
-  const matching = snap.docs.filter((d) => (d.data().teacherName || UNASSIGNED_TEACHER) === oldTeacherName);
+  const matching = snap.docs.filter((d) => (d.data().teacherName || UNASSIGNED_TEACHER) === teacherName);
   if (matching.length === 0) return 0;
 
   const batch = db.batch();
-  matching.forEach((d) => batch.update(d.ref, { teacherName: newTeacherName }));
+  matching.forEach((d) => batch.update(d.ref, patch));
   await batch.commit();
   return matching.length;
 }

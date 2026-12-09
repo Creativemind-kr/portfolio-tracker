@@ -2,9 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listClasses, listStudents, listTasks } from "@/lib/firestore";
 import { UNASSIGNED_TEACHER, departmentOf, type TaskStatus } from "@/lib/types";
-import { departmentNames } from "@/lib/departments";
+import { departmentCounts, departmentNames } from "@/lib/departments";
 import NewClassForm from "@/components/NewClassForm";
-import RenameTeacherButton from "@/components/RenameTeacherButton";
+import EditTeacherForm from "@/components/EditTeacherForm";
 import DeleteTeacherButton from "@/components/DeleteTeacherButton";
 import { getSession } from "@/lib/auth";
 import ClassGrid, { type ClassCardData } from "@/components/ClassGrid";
@@ -70,7 +70,13 @@ export default async function TeacherClassesPage({
           <Link href="/dashboard" className="text-xs text-zinc-400 hover:text-zinc-600">
             ← 강사별 반 관리
           </Link>
-          <RenameTeacherButton teacherName={teacherName} canEdit={isAdmin} />
+          <EditTeacherForm
+            teacherName={teacherName}
+            departments={departmentCounts(classes).map((d) => d.name)}
+            departmentOptions={departmentNames(allClasses)}
+            canRename={isAdmin}
+            key={`${teacherName}|${departmentCounts(classes).map((d) => d.name).join(",")}`}
+          />
         </div>
         {isAdmin && (
           <DeleteTeacherButton
