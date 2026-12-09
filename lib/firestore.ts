@@ -45,6 +45,44 @@ export async function renameTeacher(oldTeacherName: string, newTeacherName: stri
   return matching.length;
 }
 
+export interface DeleteCounts {
+  classes: number;
+  students: number;
+  tasks: number;
+}
+
+// 강사 한 명의 반 전부와 소속 학생·작업을 삭제한다 (missing teacherName은 UNASSIGNED_TEACHER로 취급).
+// 작업 → 학생 → 반 순서로 지워서, 중간에 실패해도 반이 남아 있어 다시 시도할 수 있다.
+export async function deleteTeacher(teacherName: string): Promise<DeleteCounts> {
+  const db = getDb();
+  const classSnap = await db.collection(CLASSES).get();
+  const classDocs = classSnap.docs.filter((d) => (d.data().teacherName || UNASSIGNED_TEACHER) === teacherName);
+  if (classDocs.length === 0) return { classes: 0, students: 0, tasks: 0 };
+
+  const classIds = classDocs.map((d) => d.id);
+  const [studentSnaps, taskSnaps] = await Promise.all([
+    Promise.all(classIds.map((id) => db.collection(STUDENTS).where("classId", "==", id).get())),
+    Promise.all(classIds.map((id) => db.collection(TASKS).where("classId", "==", id).get())),
+  ]);
+  const studentRefs = studentSnaps.flatMap((s) => s.docs.map((d) => d.ref));
+  const taskRefs = taskSnaps.flatMap((s) => s.docs.map((d) => d.ref));
+
+  await deleteInChunks(taskRefs);
+  await deleteInChunks(studentRefs);
+  await deleteInChunks(classDocs.map((d) => d.ref));
+  return { classes: classDocs.length, students: studentRefs.length, tasks: taskRefs.length };
+}
+
+// Firestore 한 번 묶음 쓰기는 500건까지라 400건씩 나눠 지운다.
+async function deleteInChunks(refs: FirebaseFirestore.DocumentReference[]): Promise<void> {
+  const db = getDb();
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = db.batch();
+    refs.slice(i, i + 400).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+}
+
 export async function deleteClass(id: string): Promise<void> {
   const db = getDb();
   const studentsSnap = await db.collection(STUDENTS).where("classId", "==", id).get();

@@ -4,6 +4,7 @@ import { listClasses, listStudents, listTasks } from "@/lib/firestore";
 import { UNASSIGNED_TEACHER, type TaskStatus } from "@/lib/types";
 import NewClassForm from "@/components/NewClassForm";
 import RenameTeacherButton from "@/components/RenameTeacherButton";
+import DeleteTeacherButton from "@/components/DeleteTeacherButton";
 import { getSession } from "@/lib/auth";
 import ClassGrid, { type ClassCardData } from "@/components/ClassGrid";
 import { colorForIndex } from "@/lib/colors";
@@ -17,11 +18,13 @@ export default async function TeacherClassesPage({
   const { teacher } = await params;
   const teacherName = decodeURIComponent(teacher);
 
-  const [allClasses, allStudents, allTasks] = await Promise.all([
+  const [allClasses, allStudents, allTasks, session] = await Promise.all([
     listClasses(),
     listStudents(),
     listTasks({}),
+    getSession(),
   ]);
+  const isAdmin = session?.role === "admin";
 
   const classes = allClasses.filter((c) => (c.teacherName || UNASSIGNED_TEACHER) === teacherName);
   if (classes.length === 0) notFound();
@@ -58,11 +61,21 @@ export default async function TeacherClassesPage({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <Link href="/dashboard" className="text-xs text-zinc-400 hover:text-zinc-600">
-          ← 강사별 반 관리
-        </Link>
-        <RenameTeacherButton teacherName={teacherName} canEdit={(await getSession())?.role === "admin"} />
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <Link href="/dashboard" className="text-xs text-zinc-400 hover:text-zinc-600">
+            ← 강사별 반 관리
+          </Link>
+          <RenameTeacherButton teacherName={teacherName} canEdit={isAdmin} />
+        </div>
+        {isAdmin && (
+          <DeleteTeacherButton
+            teacherName={teacherName}
+            classCount={classCards.length}
+            studentCount={classCards.reduce((sum, c) => sum + c.studentCount, 0)}
+            taskCount={classCards.reduce((sum, c) => sum + c.taskCount, 0)}
+          />
+        )}
       </div>
 
       <div className="flex items-center justify-between">

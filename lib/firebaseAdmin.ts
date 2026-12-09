@@ -24,13 +24,20 @@ function getAdminApp(): App {
   });
 }
 
-let dbInstance: Firestore | null = null;
+// 화면 코드와 API 코드가 이 파일을 각자 따로 불러와도 같은 연결을 쓰도록 전역에 둔다.
+// (파일 안 변수에만 두면 두 번째 사본이 settings()를 또 불러 "already been initialized" 오류가 난다)
+const globalForDb = globalThis as unknown as { __ptrackDb?: Firestore };
 
 export function getDb(): Firestore {
-  if (!dbInstance) {
-    dbInstance = getFirestore(getAdminApp());
-    // 서버리스에서 첫 접속이 빠르도록 gRPC 대신 REST로 연결 (실시간 구독은 안 씀)
-    dbInstance.settings({ preferRest: true });
+  if (!globalForDb.__ptrackDb) {
+    const db = getFirestore(getAdminApp());
+    try {
+      // 서버리스에서 첫 접속이 빠르도록 gRPC 대신 REST로 연결 (실시간 구독은 안 씀)
+      db.settings({ preferRest: true });
+    } catch {
+      // 다른 사본이 이미 이 Firestore를 쓰기 시작했으면 설정은 그쪽에서 끝난 상태
+    }
+    globalForDb.__ptrackDb = db;
   }
-  return dbInstance;
+  return globalForDb.__ptrackDb;
 }
